@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (MOCK TEST 5 - CUET PG COMMERCE - COQP08)
+        // =================================================================
+        const TEST_DATA = {
+            title: "CUET PG Commerce (COQP08) - Mock Test 5 ",
+            organization: "EXAMTYM",
+            durationMinutes: 90, // 90 Minutes as requested
+            totalMarks: 300,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "Match List-I (Market) with List-II (Equilibrium Condition):\n\nList I (Market)\nA. Perfect Competition\nB. Monopoly\nC. Monopolistic Competition\nD. Oligopoly\n\nList II (Long Run Equilibrium)\nI. P = AR > MR = MC (Excess Capacity)\nII. P = AR = MR = MC = AC (Min Cost)\nIII. Price Rigidity (Kinked Curve)\nIV. P > MC and Supernormal Profit",
+                    options: [
+                        { id: "1", text: "A-II, B-IV, C-I, D-III" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "1. Perfect Competition (A-II): In the long run, firms operate at the minimum point of the Long-Run Average Cost (LAC) curve, where Price (P) = Marginal Cost (MC) = Average Cost (AC), earning only normal profits.\n2. Monopoly (B-IV): Monopolists can restrict output to keep Price (P) significantly above Marginal Cost (MC), earning supernormal profits even in the long run due to high barriers to entry.\n3. Monopolistic Competition (C-I): Firms earn normal profits (P = AC) but operate with 'Excess Capacity' because P > MC. They do not produce at the minimum AC point due to product differentiation.\n4. Oligopoly (D-III): Characterized by 'Price Rigidity' explained by the Kinked Demand Curve hypothesis (Paul Sweezy)."
+                },
+                {
+                    id: 2,
+                    question: '"Liquidity Trap" occurs when the demand for money is:',
+                    options: [
+                        { id: "1", text: "Perfectly Inelastic" },
+                        { id: "2", text: "Perfectly Elastic" },
+                        { id: "3", text: "Unitary Elastic" },
+                        { id: "4", text: "Zero" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A Liquidity Trap is a situation (described by Keynes) where interest rates are very low, and savings rates are high. At this point, the speculative demand for money becomes Perfectly Elastic (horizontal curve). Investors prefer to hold cash (liquidity) rather than bonds because they expect interest rates to rise in the future, which would cause bond prices to fall."
+                },
+                {
+                    id: 3,
+                    question: "Case Study:\nGovernment increases taxes by ₹100 Crores and simultaneously increases government expenditure by ₹100 Crores. If MPC = 0.8, what is the effect on National Income?",
+                    options: [
+                        { id: "1", text: "Income increases by ₹100 Cr." },
+                        { id: "2", text: "Income increases by ₹500 Cr." },
+                        { id: "3", text: "Income decreases by ₹100 Cr." },
+                        { id: "4", text: "No change." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "This demonstrates the 'Balanced Budget Multiplier' principle, which is always equal to 1.\nStep-by-Step Calculation:\n1. Govt Expenditure Multiplier = 1 / (1 - MPC) = 1 / 0.2 = 5.\n   Effect of +₹100Cr Govt Exp = 100 * 5 = +₹500 Cr.\n2. Tax Multiplier = -MPC / (1 - MPC) = -0.8 / 0.2 = -4.\n   Effect of +₹100Cr Tax = 100 * (-4) = -₹400 Cr.\n3. Net Effect = +500 - 400 = +₹100 Cr.\nThus, income increases exactly by the amount of the balanced budget increase."
+                },
+                {
+                    id: 4,
+                    question: '"Veblen Effect" is related to:',
+                    options: [
+                        { id: "1", text: "Inferior Goods" },
+                        { id: "2", text: "Conspicuous Consumption (Snob Appeal)" },
+                        { id: "3", text: "Giffen Goods" },
+                        { id: "4", text: "Necessities" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Veblen Effect, named after Thorstein Veblen, refers to the phenomenon where consumers perceive higher-priced goods as having higher value or status (Snob Appeal). Examples include luxury cars, designer watches, and diamonds. For these goods, demand increases as price increases, violating the Law of Demand."
+                },
+                {
+                    id: 5,
+                    question: 'The "Shut Down Point" for a firm is when:',
+                    options: [
+                        { id: "1", text: "Price equals Average Fixed Cost." },
+                        { id: "2", text: "Price equals Average Variable Cost." },
+                        { id: "3", text: "Total Revenue equals Total Cost." },
+                        { id: "4", text: "Marginal Cost equals Marginal Revenue." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "In the short run, a firm must cover at least its Variable Costs to continue operations. Fixed costs are sunk costs in the short run. If the Price falls below the Average Variable Cost (AVC), the firm loses more by producing than by shutting down. Therefore, the Shut Down Point is where Price = Minimum AVC."
+                },
+                {
+                    id: 6,
+                    question: 'Which of the following is a "Stock" concept?',
+                    options: [
+                        { id: "1", text: "Income" },
+                        { id: "2", text: "Wealth" },
+                        { id: "3", text: "Investment" },
+                        { id: "4", text: "Interest" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Economic variables are classified as:\n- Stock: Measured at a specific point in time (e.g., Wealth, Capital, Inventory balance on March 31st).\n- Flow: Measured over a period of time (e.g., Income per year, Investment per quarter, Interest per month).\nTherefore, Wealth is a Stock variable."
+                },
+                {
+                    id: 7,
+                    question: '"Rent" according to Modern Theory arises for:',
+                    options: [
+                        { id: "1", text: "Land only." },
+                        { id: "2", text: "Labor only." },
+                        { id: "3", text: "Any factor whose supply is less than perfectly elastic." },
+                        { id: "4", text: "Capital only." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "While Ricardian theory associated Rent strictly with Land, the Modern Theory of Rent asserts that Economic Rent can arise for ANY factor of production (Land, Labor, Capital, or Entrepreneurship) if its supply is not perfectly elastic. Rent is the payment made to a factor over and above its transfer earnings (opportunity cost)."
+                },
+                {
+                    id: 8,
+                    question: '"Marginal Efficiency of Capital" (MEC) depends on:',
+                    options: [
+                        { id: "1", text: "Supply Price and Prospective Yield." },
+                        { id: "2", text: "Interest Rate and Income." },
+                        { id: "3", text: "Savings and Investment." },
+                        { id: "4", text: "Inflation and Deflation." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Keynes defined MEC as the rate of discount that equates the Supply Price (current cost of the capital asset) with the present value of its Prospective Yields (future returns expected from the asset over its life). An investor compares MEC with the current rate of interest to decide on investment."
+                },
+                {
+                    id: 9,
+                    question: '"Monopolistic Exploitation" of labor occurs when:',
+                    options: [
+                        { id: "1", text: "Wage = VMP (Value of Marginal Product)" },
+                        { id: "2", text: "Wage < VMP" },
+                        { id: "3", text: "Wage > VMP" },
+                        { id: "4", text: "Wage = MRP" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "In Perfect Competition, Wage = Value of Marginal Product (VMP). However, in Monopolistic/Imperfect markets, firms face a downward-sloping demand curve, causing Marginal Revenue Product (MRP) to be lower than VMP. Since firms pay Wage = MRP, the labor is paid less than the value of the product they create (VMP). This gap (VMP - Wage) is termed Monopolistic Exploitation."
+                },
+                {
+                    id: 10,
+                    question: '"Say\'s Law" is applicable in:',
+                    options: [
+                        { id: "1", text: "Barter Economy only." },
+                        { id: "2", text: "Monetary Economy only." },
+                        { id: "3", text: "Both Barter and Monetary Economies (Classical View)." },
+                        { id: "4", text: "Keynesian Economy." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "J.B. Say's famous law 'Supply creates its own demand' is a cornerstone of Classical Economics. Classical economists believed this law holds true in both a Barter Economy (direct exchange of goods) and a Monetary Economy (assuming money acts only as a medium of exchange and is not hoarded)."
+                },
+                {
+                    id: 11,
+                    question: "Case Study:\nA Company issued 10,000, 10% Debentures of ₹100 each at a discount of 5%, redeemable after 5 years at a premium of 5%.\nWhat is the \"Loss on Issue of Debentures\"?",
+                    options: [
+                        { id: "1", text: "₹50,000" },
+                        { id: "2", text: "₹1,00,000" },
+                        { id: "3", text: "₹10,00,000" },
+                        { id: "4", text: "Zero" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The 'Loss on Issue of Debentures' account aggregates both the discount allowed now and the premium payable later.\n1. Discount on Issue = 5% of (10,000 * 100) = 5% of 10,00,000 = ₹50,000.\n2. Premium on Redemption = 5% of 10,00,000 = ₹50,000.\n3. Total Loss = Discount + Premium = 50,000 + 50,000 = ₹1,00,000.\nThis total loss is written off over the tenure of the debentures."
+                },
+                {
+                    id: 12,
+                    question: 'Which Accounting Standard deals with "Related Party Disclosures"?',
+                    options: [
+                        { id: "1", text: "Ind AS 24" },
+                        { id: "2", text: "Ind AS 10" },
+                        { id: "3", text: "Ind AS 33" },
+                        { id: "4", text: "Ind AS 108" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Ind AS 24 (corresponding to AS 18 in old GAAP) deals with 'Related Party Disclosures'. It requires companies to disclose transactions, balances, and relationships with related parties (e.g., Holding companies, Subsidiaries, Key Management Personnel) to ensure transparency regarding potential conflicts of interest."
+                },
+                {
+                    id: 13,
+                    question: '"Revaluation Account" (or P&L Adjustment A/c) is prepared at the time of:',
+                    options: [
+                        { id: "1", text: "Issue of Shares." },
+                        { id: "2", text: "Redemption of Debentures." },
+                        { id: "3", text: "Admission/Retirement of a Partner." },
+                        { id: "4", text: "Amalgamation." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Revaluation Account is specific to Partnership accounts. It is prepared during the Reconstitution of a firm (Admission, Retirement, or Death of a partner) to revalue assets and reassess liabilities. The profit or loss from this revaluation belongs to the old partners in their old profit-sharing ratio."
+                },
+                {
+                    id: 14,
+                    question: 'In "Standard Costing", Labor Rate Variance is calculated as:',
+                    options: [
+                        { id: "1", text: "(SR - AR) × AH" },
+                        { id: "2", text: "(SR - AR) × SH" },
+                        { id: "3", text: "(SH - AH) × SR" },
+                        { id: "4", text: "(SH - AH) × AR" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Labor Rate Variance (LRV) measures the difference between the standard cost of labor and the actual cost caused purely by the difference in wage rates.\nFormula: (Standard Rate - Actual Rate) × Actual Hours Paid.\nIf SR > AR, the variance is Favorable."
+                },
+                {
+                    id: 15,
+                    question: '"Consignment Stock" is valued at:',
+                    options: [
+                        { id: "1", text: "Invoice Price" },
+                        { id: "2", text: "Cost Price" },
+                        { id: "3", text: "Cost + Proportionate Non-Recurring Expenses" },
+                        { id: "4", text: "Market Price" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Consignment stock is valued at Cost Price plus a proportionate share of 'Non-Recurring Expenses' incurred to bring the goods to their present location and condition. This includes expenses incurred by the Consignor (Freight, Insurance) and non-recurring expenses of the Consignee (Unloading, Import Duty, Clearing Charges)."
+                },
+                {
+                    id: 16,
+                    question: "Match List-I (Reserve) with List-II (Purpose):\n\nList I (Reserve)\nA. CRR (Capital Redemption)\nB. DRR (Debenture Redemption)\nC. Securities Premium\nD. Revaluation Reserve\n\nList II (Purpose)\nI. Buyback of Shares / Bonus Shares\nII. Redemption of Debentures\nIII. Writing off Preliminary Expenses\nIV. Adjusting value of assets",
+                    options: [
+                        { id: "1", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "2", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "3", text: "A-I, B-II, C-IV, D-III" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "- CRR (A-I): Created during buyback or redemption of preference shares; restricted usage, primarily for issuing fully paid Bonus Shares.\n- DRR (B-II): Statutorily created for the purpose of redeeming debentures.\n- Securities Premium (C-III): Usage restricted by Sec 52, includes writing off Preliminary Expenses, underwriting commission, etc.\n- Revaluation Reserve (D-IV): Created when assets are revalued upward; used to adjust book values."
+                },
+                {
+                    id: 17,
+                    question: 'Under "Hire Purchase", the interest included in each installment is:',
+                    options: [
+                        { id: "1", text: "Constant." },
+                        { id: "2", text: "Increasing." },
+                        { id: "3", text: "Decreasing." },
+                        { id: "4", text: "Zero." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "In a Hire Purchase agreement, interest is calculated on the outstanding principal balance at the beginning of each period. As installments are paid, the principal balance reduces. Consequently, the interest component in subsequent installments decreases, while the principal component increases."
+                },
+                {
+                    id: 18,
+                    question: '"Activity Based Costing" (ABC) assigns costs based on:',
+                    options: [
+                        { id: "1", text: "Machine hours only." },
+                        { id: "2", text: "Labor hours only." },
+                        { id: "3", text: "Cost Drivers." },
+                        { id: "4", text: "Production volume." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Traditional costing allocates overheads based on a single volume measure (labor/machine hours). ABC is more precise; it identifies activities (e.g., setting up machines, ordering materials) and assigns costs to products based on their consumption of these activities using 'Cost Drivers' (e.g., number of setups, number of orders)."
+                },
+                {
+                    id: 19,
+                    question: 'Which of the following is NOT a "Cash Equivalent"?',
+                    options: [
+                        { id: "1", text: "Treasury Bills" },
+                        { id: "2", text: "Commercial Paper" },
+                        { id: "3", text: "Investment in Shares (Long term)" },
+                        { id: "4", text: "Money Market Funds" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Cash Equivalents are short-term, highly liquid investments that are readily convertible to known amounts of cash and subject to insignificant risk of changes in value (usually maturity < 3 months). Long-term Investment in Shares carries market risk and is not liquid enough to be a cash equivalent; it is an 'Investing Activity'."
+                },
+                {
+                    id: 20,
+                    question: '"Memorandum Revaluation Account" is prepared when:',
+                    options: [
+                        { id: "1", text: "Assets are to be shown at revised values." },
+                        { id: "2", text: "Assets are to be shown at old book values despite revaluation." },
+                        { id: "3", text: "Firm is dissolved." },
+                        { id: "4", text: "Only liabilities are revalued." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Normally, revaluation changes asset values in the Balance Sheet. However, if partners agree to revalue assets for the purpose of calculating a new partner's share but want to RETAIN the old figures in the books, they open a 'Memorandum Revaluation Account'. The net effect is adjusted through partners' capital accounts without changing asset book values."
+                },
+                {
+                    id: 21,
+                    question: '"Audit Working Papers" are the property of:',
+                    options: [
+                        { id: "1", text: "The Client" },
+                        { id: "2", text: "The Auditor" },
+                        { id: "3", text: "The Shareholders" },
+                        { id: "4", text: "The Government" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Audit Working Papers document the evidence gathered and procedures performed during the audit. Legally, they are the property of the Auditor. They serve as proof that the audit was conducted in accordance with standards. The client has no right to access them."
+                },
+                {
+                    id: 22,
+                    question: '"Internal Check" is a part of:',
+                    options: [
+                        { id: "1", text: "Internal Audit" },
+                        { id: "2", text: "Internal Control" },
+                        { id: "3", text: "External Audit" },
+                        { id: "4", text: "Statutory Audit" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Internal Control is the broader framework. It includes:\n1. Internal Check: Arrangement of duties so that the work of one person is automatically checked by another (e.g., Maker-Checker).\n2. Internal Audit: A separate appraisal function.\nThus, Internal Check is a subset/component of Internal Control."
+                },
+                {
+                    id: 23,
+                    question: '"Break-Even Point" in rupees is:',
+                    options: [
+                        { id: "1", text: "Fixed Cost × P/V Ratio" },
+                        { id: "2", text: "Fixed Cost / P/V Ratio" },
+                        { id: "3", text: "Sales × Margin of Safety" },
+                        { id: "4", text: "Profit / P/V Ratio" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "To calculate Break-Even Point (BEP) in sales value (Rupees):\nFormula: Total Fixed Cost / Profit-Volume (P/V) Ratio.\nAlternatively: BEP (Units) × Selling Price per Unit."
+                },
+                {
+                    id: 24,
+                    question: 'A "Qualified Report" by an auditor implies:',
+                    options: [
+                        { id: "1", text: "The auditor is not qualified." },
+                        { id: "2", text: "The accounts are perfect." },
+                        { id: "3", text: "The accounts give a true and fair view subject to certain reservations." },
+                        { id: "4", text: "The accounts are fraudulent." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Audit Opinions:\n- Unqualified (Clean): True and Fair view, no issues.\n- Qualified: True and Fair view EXCEPT for specific issues/reservations mentioned.\n- Adverse: Does NOT give a True and Fair view.\n- Disclaimer: Unable to form an opinion."
+                },
+                {
+                    id: 25,
+                    question: '"Corporate Social Responsibility" (CSR) Committee must consist of at least:',
+                    options: [
+                        { id: "1", text: "2 Directors" },
+                        { id: "2", text: "3 Directors" },
+                        { id: "3", text: "5 Directors" },
+                        { id: "4", text: "1 Director" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Under Section 135 of the Companies Act, 2013, the CSR Committee must consist of 3 or more Directors. Out of these, at least one director must be an Independent Director."
+                },
+                {
+                    id: 26,
+                    question: '"Management Grid" (Blake & Mouton) - The style (1, 9) representing high concern for people and low concern for production is called:',
+                    options: [
+                        { id: "1", text: "Team Management" },
+                        { id: "2", text: "Country Club Management" },
+                        { id: "3", text: "Impoverished Management" },
+                        { id: "4", text: "Task Management" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Grid Positions:\n- (1,9) Country Club: High People, Low Production (Comfortable, friendly atmosphere).\n- (9,1) Task/Authority: Low People, High Production.\n- (1,1) Impoverished: Low on both.\n- (9,9) Team Management: High on both (Ideal)."
+                },
+                {
+                    id: 27,
+                    question: '"Strategic Business Unit" (SBU) is:',
+                    options: [
+                        { id: "1", text: "A department in HR." },
+                        { id: "2", text: "A unit of the company that has a separate mission and objectives and can be planned independently." },
+                        { id: "3", text: "A strategy for marketing." },
+                        { id: "4", text: "A government unit." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "An SBU is a semi-autonomous profit center within a larger corporation. It has its own distinct mission, competitors, and strategy (e.g., Tata Motors' Passenger Vehicles vs. Commercial Vehicles are different SBUs)."
+                },
+                {
+                    id: 28,
+                    question: '"Halo Effect" in performance appraisal means:',
+                    options: [
+                        { id: "1", text: "Rating based on one positive/negative trait." },
+                        { id: "2", text: "Rating everyone average." },
+                        { id: "3", text: "Being too strict." },
+                        { id: "4", text: "Being too lenient." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The Halo Effect occurs when a rater's overall impression of an employee is biased by one specific positive trait (e.g., being punctual or well-dressed), leading them to rate the employee high on all other unrelated traits (like intelligence or productivity). The opposite is the 'Horn Effect'."
+                },
+                {
+                    id: 29,
+                    question: '"Sensitivity Training" (T-Group) helps in:',
+                    options: [
+                        { id: "1", text: "Technical skills" },
+                        { id: "2", text: "Understanding self and others (Interpersonal behavior)." },
+                        { id: "3", text: "Accounting skills." },
+                        { id: "4", text: "Machine operation." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Sensitivity Training (or T-Group training) is an Organizational Development (OD) technique. It involves unstructured group interactions to help participants increase self-awareness, understand group dynamics, and improve interpersonal sensitivity and behavior."
+                },
+                {
+                    id: 30,
+                    question: 'Which structure violates "Unity of Command"?',
+                    options: [
+                        { id: "1", text: "Functional" },
+                        { id: "2", text: "Divisional" },
+                        { id: "3", text: "Matrix" },
+                        { id: "4", text: "Line" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "In a Matrix Organization, employees report to two bosses simultaneously: a Functional Manager (e.g., Marketing Head) and a Project/Product Manager. This dual reporting relationship directly violates Fayol's principle of 'Unity of Command' (one man, one boss)."
+                },
+                {
+                    id: 31,
+                    question: '"Fishbone Diagram" (Ishikawa) is used for:',
+                    options: [
+                        { id: "1", text: "Marketing planning." },
+                        { id: "2", text: "Cause and Effect Analysis (Quality Control)." },
+                        { id: "3", text: "Financial forecasting." },
+                        { id: "4", text: "Recruitment." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Fishbone Diagram (also called Cause-and-Effect or Ishikawa Diagram) is a quality control tool. It visually maps out all possible root causes of a specific problem (effect), categorized into groups like Man, Machine, Material, Method, etc."
+                },
+                {
+                    id: 32,
+                    question: '"Delegation" creates an obligation called:',
+                    options: [
+                        { id: "1", text: "Authority" },
+                        { id: "2", text: "Responsibility" },
+                        { id: "3", text: "Accountability" },
+                        { id: "4", text: "Power" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Delegation process involves:\n1. Assigning Responsibility (Task).\n2. Granting Authority (Power).\n3. Creating Accountability (Answerability).\nWhile authority can be delegated, accountability cannot. The subordinate becomes accountable to the superior for the performance of the task."
+                },
+                {
+                    id: 33,
+                    question: '"Porter\'s Five Forces" model analyzes:',
+                    options: [
+                        { id: "1", text: "Industry Competition/Attractiveness" },
+                        { id: "2", text: "Financial Ratios" },
+                        { id: "3", text: "Employee Motivation" },
+                        { id: "4", text: "Product Life Cycle" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Michael Porter's Five Forces framework analyzes the competitive intensity and attractiveness of an industry. The forces are: 1. Threat of New Entrants, 2. Bargaining Power of Suppliers, 3. Bargaining Power of Buyers, 4. Threat of Substitutes, 5. Industry Rivalry."
+                },
+                {
+                    id: 34,
+                    question: '"Benchmarking" involves:',
+                    options: [
+                        { id: "1", text: "Setting targets based on past performance." },
+                        { id: "2", text: "Comparing performance with the \"Best in Class\"." },
+                        { id: "3", text: "Ignoring competitors." },
+                        { id: "4", text: "Reducing costs blindly." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Benchmarking is the strategic process of comparing one's business processes and performance metrics to industry bests or best practices from other companies. The goal is to identify gaps and implement improvements to achieve superior performance."
+                },
+                {
+                    id: 35,
+                    question: '"Just-in-Time" (JIT) aims to:',
+                    options: [
+                        { id: "1", text: "Maximize inventory." },
+                        { id: "2", text: "Eliminate inventory holding costs (Zero Inventory)." },
+                        { id: "3", text: "Increase lead time." },
+                        { id: "4", text: "Produce in large batches." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "JIT (pioneered by Toyota) is an inventory management strategy where materials are received from suppliers only as they are needed in the production process. The goal is to reduce inventory holding costs and waste to near zero."
+                },
+                {
+                    id: 36,
+                    question: "Case Study:\nMr. A promised to pay his wife ₹50,000 every month as household allowance. Later, they had a fight and separated. He stopped paying. Can the wife sue him?",
+                    options: [
+                        { id: "1", text: "Yes, it is a valid contract." },
+                        { id: "2", text: "No, it is a social/domestic agreement without legal intention." },
+                        { id: "3", text: "Yes, because consideration is present." },
+                        { id: "4", text: "Voidable." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "This is based on the famous case 'Balfour vs. Balfour'. The court held that agreements between spouses for domestic arrangements are social in nature and are presumed NOT to have the 'Intention to Create Legal Relations'. Without this intention, there is no valid contract."
+                },
+                {
+                    id: 37,
+                    question: '"Doctrine of Frustration" applies when:',
+                    options: [
+                        { id: "1", text: "Contract becomes impossible to perform after formation." },
+                        { id: "2", text: "Contract is void ab initio." },
+                        { id: "3", text: "One party refuses to perform." },
+                        { id: "4", text: "Price is high." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Section 56 of the Contract Act deals with 'Supervening Impossibility' or Frustration. If an act becomes impossible or unlawful AFTER the contract is made (e.g., subject matter destroyed, change in law), the contract is 'Frustrated' and becomes Void."
+                },
+                {
+                    id: 38,
+                    question: '"Director Identification Number" (DIN) is obtained by filing Form:',
+                    options: [
+                        { id: "1", text: "DIR-3" },
+                        { id: "2", text: "INC-1" },
+                        { id: "3", text: "DIR-12" },
+                        { id: "4", text: "MGT-7" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Any individual intending to become a director in a company must apply for a Director Identification Number (DIN) by filing Form DIR-3 electronically with the Central Government."
+                },
+                {
+                    id: 39,
+                    question: 'Under GST, "Casual Taxable Person" must apply for registration at least:',
+                    options: [
+                        { id: "1", text: "5 days before starting business." },
+                        { id: "2", text: "10 days before starting business." },
+                        { id: "3", text: "30 days after starting business." },
+                        { id: "4", text: "Anytime." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "A Casual Taxable Person (someone who occasionally supplies goods/services in a state where they don't have a fixed place of business, e.g., at an exhibition) must essentially apply for registration at least 5 days PRIOR to the commencement of business."
+                },
+                {
+                    id: 40,
+                    question: '"Advance Tax" is payable in how many installments by a non-corporate assessee?',
+                    options: [
+                        { id: "1", text: "1" },
+                        { id: "2", text: "2" },
+                        { id: "3", text: "3" },
+                        { id: "4", text: "4" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "Both Corporate and Non-Corporate assessees (except those under Presumptive Taxation Sec 44AD) must pay Advance Tax in 4 installments:\n1. 15% by 15th June\n2. 45% by 15th Sept\n3. 75% by 15th Dec\n4. 100% by 15th March."
+                },
+                {
+                    id: 41,
+                    question: '"Gratuity" calculation formula under the Payment of Gratuity Act is:',
+                    options: [
+                        { id: "1", text: "15/26 × Last Drawn Salary × Years of Service" },
+                        { id: "2", text: "15/30 × Salary × Years" },
+                        { id: "3", text: "Half month salary × Years" },
+                        { id: "4", text: "1 Month salary × Years" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "For employees covered under the Payment of Gratuity Act, gratuity is calculated as 15 days' wages for every completed year of service. The '15 days' is based on a 26-day working month.\nFormula: (15 / 26) * Last Drawn Salary * Completed Years of Service."
+                },
+                {
+                    id: 42,
+                    question: '"Section 54" exemption applies to Capital Gains arising from:',
+                    options: [
+                        { id: "1", text: "Sale of Shares." },
+                        { id: "2", text: "Sale of Jewelry." },
+                        { id: "3", text: "Sale of Residential House Property." },
+                        { id: "4", text: "Sale of Agricultural Land." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Section 54 of the Income Tax Act provides exemption on Long Term Capital Gains arising from the transfer of a Residential House Property, provided the gains are reinvested in purchasing or constructing another residential house within specified time limits."
+                },
+                {
+                    id: 43,
+                    question: 'The "Competition Act, 2002" regulates:',
+                    options: [
+                        { id: "1", text: "Unfair Trade Practices." },
+                        { id: "2", text: "Abuse of Dominant Position and Combinations (Mergers)." },
+                        { id: "3", text: "Consumer Complaints." },
+                        { id: "4", text: "Foreign Exchange." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Competition Act, 2002 (which replaced MRTP) focuses on three main areas: 1. Prohibition of Anti-Competitive Agreements, 2. Prohibition of Abuse of Dominant Position, and 3. Regulation of Combinations (Mergers & Acquisitions) to prevent adverse effects on competition."
+                },
+                {
+                    id: 44,
+                    question: '"One Person Company" (OPC) can be formed by:',
+                    options: [
+                        { id: "1", text: "Any person." },
+                        { id: "2", text: "Only a Natural Person who is an Indian Citizen and Resident." },
+                        { id: "3", text: "A Company." },
+                        { id: "4", text: "A Foreigner." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "As per the Companies Act rules, only a Natural Person (human being, not a corporate body) who is an Indian Citizen and a Resident in India (stayed in India for >= 120 days in previous FY) is eligible to incorporate an OPC."
+                },
+                {
+                    id: 45,
+                    question: '"Cross Offer" occurs when:',
+                    options: [
+                        { id: "1", text: "Two identical offers cross each other in transit." },
+                        { id: "2", text: "Offer is rejected." },
+                        { id: "3", text: "Counter offer is made." },
+                        { id: "4", text: "Offer is accepted." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Cross Offers happen when two parties make identical offers to each other in ignorance of each other's offer (e.g., A writes to B offering to sell car for 1L, and B simultaneously writes to A offering to buy car for 1L). Cross offers do not constitute acceptance; a contract is not formed until one party accepts."
+                },
+                {
+                    id: 46,
+                    question: '"PAN" is mandatory for cash deposit in bank exceeding:',
+                    options: [
+                        { id: "1", text: "₹20,000 in a day." },
+                        { id: "2", text: "₹50,000 in a day." },
+                        { id: "3", text: "₹1 Lakh." },
+                        { id: "4", text: "₹10,000." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "According to Income Tax Rules, quoting PAN is mandatory for cash deposits aggregating to ₹50,000 or more with a banking company or post office in a single day."
+                },
+                {
+                    id: 47,
+                    question: '"Maximum Directors" in a company can be:',
+                    options: [
+                        { id: "1", text: "10" },
+                        { id: "2", text: "12" },
+                        { id: "3", text: "15" },
+                        { id: "4", text: "20" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Section 149 of the Companies Act, 2013, sets the maximum number of directors in a company at 15. However, a company can appoint more than 15 directors after passing a Special Resolution."
+                },
+                {
+                    id: 48,
+                    question: '"E-Way Bill" under GST is required for movement of goods value exceeding:',
+                    options: [
+                        { id: "1", text: "₹20,000" },
+                        { id: "2", text: "₹50,000" },
+                        { id: "3", text: "₹1 Lakh" },
+                        { id: "4", text: "₹10,000" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "An E-Way Bill is mandatory for the inter-state movement of goods where the consignment value exceeds ₹50,000 (for motorized conveyance)."
+                },
+                {
+                    id: 49,
+                    question: '"Residuary Head" of Income Tax is:',
+                    options: [
+                        { id: "1", text: "Salary" },
+                        { id: "2", text: "PGBP" },
+                        { id: "3", text: "Income from Other Sources" },
+                        { id: "4", text: "Capital Gains" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Section 56 covers 'Income from Other Sources'. This is the residuary head of income, meaning any income that is taxable but does not fall under the specific criteria of the other four heads (Salary, House Property, PGBP, Capital Gains) is taxed here (e.g., Interest, Dividend, Lottery)."
+                },
+                {
+                    id: 50,
+                    question: '"Limited Liability Partnership" (LLP) must have at least:',
+                    options: [
+                        { id: "1", text: "2 Designated Partners" },
+                        { id: "2", text: "1 Designated Partner" },
+                        { id: "3", text: "3 Designated Partners" },
+                        { id: "4", text: "5 Designated Partners" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Every LLP is required to have at least 2 'Designated Partners' who are individuals. Furthermore, at least one of them must be a 'Resident in India'."
+                },
+                {
+                    id: 51,
+                    question: "If Mean = 50 and CV = 20%, what is the Standard Deviation?",
+                    options: [
+                        { id: "1", text: "2.5" },
+                        { id: "2", text: "10" },
+                        { id: "3", text: "100" },
+                        { id: "4", text: "25" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Coefficient of Variation (CV) formula is: CV = (Standard Deviation / Mean) * 100.\nSubstituting values:\n20 = (SD / 50) * 100\n20 = 2 * SD\nSD = 10."
+                },
+                {
+                    id: 52,
+                    question: '"Rank Correlation" formula was given by:',
+                    options: [
+                        { id: "1", text: "Karl Pearson" },
+                        { id: "2", text: "Spearman" },
+                        { id: "3", text: "Fisher" },
+                        { id: "4", text: "Bowley" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Charles Spearman developed the 'Rank Correlation Coefficient' (Spearman's rho). It is a non-parametric measure used when data is in the form of ranks (qualitative data like beauty or honesty) rather than quantitative values."
+                },
+                {
+                    id: 53,
+                    question: "Which probability distribution is used for rare events (e.g., number of accidents on a road)?",
+                    options: [
+                        { id: "1", text: "Binomial" },
+                        { id: "2", text: "Poisson" },
+                        { id: "3", text: "Normal" },
+                        { id: "4", text: "Uniform" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Poisson Distribution is used to model the number of times an event occurs in an interval of time or space, specifically when the event is rare (probability 'p' is very small) but the number of trials 'n' is large (Law of Small Numbers)."
+                },
+                {
+                    id: 54,
+                    question: "If P(A) = 0.5 and P(B) = 0.3, and A and B are Mutually Exclusive, P(A and B) is:",
+                    options: [
+                        { id: "1", text: "0.8" },
+                        { id: "2", text: "0.15" },
+                        { id: "3", text: "0" },
+                        { id: "4", text: "0.2" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Two events are Mutually Exclusive if they cannot occur at the same time. This means their intersection is empty. Therefore, the probability of both happening together, P(A and B) or P(A ∩ B), is always Zero."
+                },
+                {
+                    id: 55,
+                    question: 'In a Time Series, "Trend" refers to:',
+                    options: [
+                        { id: "1", text: "Short-term fluctuations" },
+                        { id: "2", text: "Long-term tendency (secular trend)" },
+                        { id: "3", text: "Seasonal changes" },
+                        { id: "4", text: "Random changes" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "In Time Series analysis, 'Trend' (or Secular Trend) represents the smooth, long-term movement or direction of the data over a long period of time (growth or decline), ignoring short-term fluctuations."
+                },
+                {
+                    id: 56,
+                    question: "d/dx (e^x) is:",
+                    options: [
+                        { id: "1", text: "x e^(x-1)" },
+                        { id: "2", text: "e^x" },
+                        { id: "3", text: "log x" },
+                        { id: "4", text: "1" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The exponential function e^x is unique in calculus because its derivative is the function itself. d/dx(e^x) = e^x."
+                },
+                {
+                    id: 57,
+                    question: '"Type I Error" (α) is:',
+                    options: [
+                        { id: "1", text: "Rejecting H0 when true." },
+                        { id: "2", text: "Accepting H0 when false." },
+                        { id: "3", text: "Rejecting H0 when false." },
+                        { id: "4", text: "Accepting H0 when true." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "In Hypothesis Testing:\n- Type I Error (Alpha): The mistake of Rejecting the Null Hypothesis (H0) when it is actually True (False Positive).\n- Type II Error (Beta): The mistake of Accepting H0 when it is actually False (False Negative)."
+                },
+                {
+                    id: 58,
+                    question: "If two dice are thrown, probability of sum being 7:",
+                    options: [
+                        { id: "1", text: "1/6" },
+                        { id: "2", text: "1/12" },
+                        { id: "3", text: "5/36" },
+                        { id: "4", text: "7/36" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Total outcomes = 6 * 6 = 36.\nFavorable outcomes for Sum 7: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). Total = 6 pairs.\nProbability = 6 / 36 = 1/6."
+                },
+                {
+                    id: 59,
+                    question: '"Skewness" is zero in:',
+                    options: [
+                        { id: "1", text: "Normal Distribution" },
+                        { id: "2", text: "Binomial" },
+                        { id: "3", text: "Poisson" },
+                        { id: "4", text: "Asymmetrical distribution" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Skewness measures asymmetry. A Normal Distribution is perfectly symmetrical (bell-shaped), meaning the Mean, Median, and Mode coincide at the center. Therefore, its Skewness is Zero."
+                },
+                {
+                    id: 60,
+                    question: "Which implies Perfect Negative Correlation?",
+                    options: [
+                        { id: "1", text: "r = 1" },
+                        { id: "2", text: "r = -1" },
+                        { id: "3", text: "r = 0" },
+                        { id: "4", text: "r = 0.5" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The correlation coefficient 'r' ranges from -1 to +1.\n- r = +1: Perfect Positive Correlation.\n- r = -1: Perfect Negative Correlation.\n- r = 0: No linear correlation."
+                },
+                {
+                    id: 61,
+                    question: '"Bitcoin" is based on which technology?',
+                    options: [
+                        { id: "1", text: "Cloud Computing" },
+                        { id: "2", text: "Blockchain" },
+                        { id: "3", text: "Artificial Intelligence" },
+                        { id: "4", text: "Big Data" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Bitcoin (a cryptocurrency) operates on Blockchain technology. Blockchain is a decentralized, distributed digital ledger that records transactions across many computers so that the record cannot be altered retroactively."
+                },
+                {
+                    id: 62,
+                    question: '"Non-Banking Financial Companies" (NBFCs) are registered under:',
+                    options: [
+                        { id: "1", text: "Banking Regulation Act" },
+                        { id: "2", text: "Companies Act, 1956/2013" },
+                        { id: "3", text: "RBI Act" },
+                        { id: "4", text: "SEBI Act" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "An NBFC is a company registered under the Companies Act, 1956/2013 engaged in the business of loans, shares, insurance, etc. While they are REGULATED by the RBI, their formation and registration is under the Companies Act."
+                },
+                {
+                    id: 63,
+                    question: '"Financial Inclusion" aims to:',
+                    options: [
+                        { id: "1", text: "Give loans to rich." },
+                        { id: "2", text: "Provide financial services to the unbanked/weaker sections at affordable costs." },
+                        { id: "3", text: "Close bank branches." },
+                        { id: "4", text: "Increase interest rates." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Financial Inclusion refers to efforts to make financial products and services (savings, credit, insurance, pension) accessible and affordable to all individuals and businesses, regardless of their personal net worth or company size, especially targeting the unbanked and low-income groups."
+                },
+                {
+                    id: 64,
+                    question: '"VPN" stands for:',
+                    options: [
+                        { id: "1", text: "Virtual Public Network" },
+                        { id: "2", text: "Virtual Private Network" },
+                        { id: "3", text: "Visual Private Net" },
+                        { id: "4", text: "Verified Private Network" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "VPN stands for Virtual Private Network. It extends a private network across a public network (like the Internet), allowing users to send and receive data securely as if their devices were directly connected to the private network."
+                },
+                {
+                    id: 65,
+                    question: '"SDR" (Special Drawing Rights) currency basket consists of how many currencies?',
+                    options: [
+                        { id: "1", text: "3" },
+                        { id: "2", text: "4" },
+                        { id: "3", text: "5" },
+                        { id: "4", text: "6" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The SDR value is based on a basket of five major international currencies: 1. US Dollar, 2. Euro, 3. Chinese Yuan (Renminbi) (added in 2016), 4. Japanese Yen, 5. British Pound Sterling."
+                },
+                {
+                    id: 66,
+                    question: '"Dematerialization" (Demat) is:',
+                    options: [
+                        { id: "1", text: "Converting physical shares into electronic form." },
+                        { id: "2", text: "Buying shares." },
+                        { id: "3", text: "Selling shares." },
+                        { id: "4", text: "Converting electronic shares to physical." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Dematerialization (Demat) is the process by which physical share certificates held by an investor are converted into an equivalent number of securities in electronic form and credited to the investor's account with a Depository Participant (DP)."
+                },
+                {
+                    id: 67,
+                    question: '"Fiscal Policy" tools include:',
+                    options: [
+                        { id: "1", text: "Bank Rate, CRR." },
+                        { id: "2", text: "Taxation, Public Expenditure." },
+                        { id: "3", text: "Open Market Operations." },
+                        { id: "4", text: "Repo Rate." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Fiscal Policy is managed by the Government involving decisions on Taxation (Revenue) and Public Expenditure (Spending) to influence the economy. Bank Rate, CRR, and Repo are tools of Monetary Policy managed by the Central Bank (RBI)."
+                },
+                {
+                    id: 68,
+                    question: '"NEFT" operates in:',
+                    options: [
+                        { id: "1", text: "Real time." },
+                        { id: "2", text: "Batches (Half-hourly)." },
+                        { id: "3", text: "24 hour delay." },
+                        { id: "4", text: "Weekly batches." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "National Electronic Funds Transfer (NEFT) transactions are settled in batches. Since Dec 2019, NEFT operates on a 24x7 basis in half-hourly batches. (RTGS is Real-Time)."
+                },
+                {
+                    id: 69,
+                    question: '"Sensex" is calculated using:',
+                    options: [
+                        { id: "1", text: "Free Float Market Capitalization method." },
+                        { id: "2", text: "Total Market Cap." },
+                        { id: "3", text: "Weighted Average Price." },
+                        { id: "4", text: "Turnover." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The BSE Sensex is calculated using the 'Free Float Market Capitalization' method. This means it only considers shares available for trading by the public (free float), excluding shares held by promoters and government."
+                },
+                {
+                    id: 70,
+                    question: '"Balance of Payments" is always:',
+                    options: [
+                        { id: "1", text: "Surplus" },
+                        { id: "2", text: "Deficit" },
+                        { id: "3", text: "Balanced (in accounting sense)" },
+                        { id: "4", text: "Positive" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "In an accounting sense, the Balance of Payments (BOP) always balances. This is because it is based on the double-entry bookkeeping system where every credit entry has a corresponding debit entry. However, in an economic sense, there can be a surplus or deficit."
+                },
+                {
+                    id: 71,
+                    question: '"WTO" deals with:',
+                    options: [
+                        { id: "1", text: "World Peace." },
+                        { id: "2", text: "Rules of trade between nations." },
+                        { id: "3", text: "Child Labor." },
+                        { id: "4", text: "Health." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The World Trade Organization (WTO) is the only global international organization dealing with the rules of trade between nations. Its goal is to help producers of goods and services, exporters, and importers conduct their business."
+                },
+                {
+                    id: 72,
+                    question: '"MSME" new definition is based on:',
+                    options: [
+                        { id: "1", text: "Investment only." },
+                        { id: "2", text: "Turnover only." },
+                        { id: "3", text: "Investment and Turnover (Composite criteria)." },
+                        { id: "4", text: "Number of employees." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The revised MSME definition (effective July 1, 2020) uses a composite criteria of both 'Investment in Plant & Machinery/Equipment' AND 'Annual Turnover' to classify enterprises as Micro, Small, or Medium."
+                },
+                {
+                    id: 73,
+                    question: '"Angel Tax" is levied on:',
+                    options: [
+                        { id: "1", text: "Listed Companies." },
+                        { id: "2", text: "Unlisted Companies (Startups) receiving premium > Fair Market Value." },
+                        { id: "3", text: "Foreign Companies." },
+                        { id: "4", text: "Banks." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Angel Tax (Section 56(2)(viib)) is the income tax payable on capital raised by unlisted companies via issue of shares where the share price is seen in excess of the fair market value of the shares sold. It affects startups raising angel investment."
+                },
+                {
+                    id: 74,
+                    question: '"RAM" is:',
+                    options: [
+                        { id: "1", text: "Read Only Memory" },
+                        { id: "2", text: "Random Access Memory" },
+                        { id: "3", text: "Read Access Memory" },
+                        { id: "4", text: "Random Active Memory" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "RAM stands for Random Access Memory. It is the computer's short-term memory or working memory, which stores data actively being used."
+                },
+                {
+                    id: 75,
+                    question: '"Primary Data" is collected through:',
+                    options: [
+                        { id: "1", text: "Census, Surveys." },
+                        { id: "2", text: "Internet." },
+                        { id: "3", text: "Magazines." },
+                        { id: "4", text: "Government Reports." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Primary Data is original data collected for the first time by the investigator for a specific purpose. Methods include Surveys, Census, Interviews, and Observations. Internet and Magazines are sources of Secondary Data."
+                }
+            ]
+        };
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
